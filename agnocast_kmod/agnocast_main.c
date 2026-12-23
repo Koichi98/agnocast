@@ -13,27 +13,28 @@ static int agnocast_init(void)
 {
   int ret;
 
-  ret = agnocast_init_device();
+  ret = init_memory_allocator();
   if (ret < 0) return ret;
 
   ret = agnocast_init_kthread();
   if (ret < 0) {
-    agnocast_exit_device();
+    cleanup_memory_allocator();
     return ret;
   }
 
   ret = agnocast_init_exit_hook();
   if (ret < 0) {
     agnocast_exit_kthread();
-    agnocast_exit_device();
+    cleanup_memory_allocator();
     return ret;
   }
 
-  ret = init_memory_allocator();
+  // Last: a process can call ioctls as soon as the device exists.
+  ret = agnocast_init_device();
   if (ret < 0) {
     agnocast_exit_exit_hook();
     agnocast_exit_kthread();
-    agnocast_exit_device();
+    cleanup_memory_allocator();
     return ret;
   }
 
